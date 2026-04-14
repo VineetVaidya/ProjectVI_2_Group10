@@ -1,0 +1,1240 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fleet Fuel Monitor</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap');
+
+        :root {
+            --bg: #0e0c0a;
+            --surface: #171410;
+            --surface2: #1f1b16;
+            --border: #2e2620;
+            --accent: #f0900a;
+            --green: #4caf7d;
+            --yellow: #e8c547;
+            --red: #e05c5c;
+            --text: #e8ddd0;
+            --muted: #6b5f52;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, sans-serif;
+            font-weight: 300;
+            min-height: 100vh;
+            padding: 36px 40px;
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+        }
+
+            .logo svg {
+                width: 100%;
+                height: 100%;
+            }
+
+        .titles h1 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text);
+        }
+
+        .titles p {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+            margin-top: 3px;
+        }
+
+        .header-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        #connStatus {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            #connStatus::before {
+                content: '';
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--muted);
+                display: inline-block;
+                flex-shrink: 0;
+            }
+
+            #connStatus.ok {
+                color: var(--green);
+            }
+
+                #connStatus.ok::before {
+                    background: var(--green);
+                    box-shadow: 0 0 6px var(--green);
+                    animation: blink 2s infinite;
+                }
+
+            #connStatus.err {
+                color: var(--red);
+            }
+
+                #connStatus.err::before {
+                    background: var(--red);
+                    box-shadow: 0 0 6px var(--red);
+                    animation: pulse-red 1.5s infinite;
+                }
+
+        @keyframes blink {
+            0%,100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        @keyframes pulse-red {
+            0%,100% {
+                opacity: 1;
+                box-shadow: 0 0 6px var(--red);
+            }
+
+            50% {
+                opacity: 0.5;
+                box-shadow: 0 0 12px var(--red);
+            }
+        }
+
+        .server-input {
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+            .server-input:focus-within {
+                border-color: var(--accent);
+            }
+
+            .server-input input {
+                padding: 7px 12px;
+                background: transparent;
+                border: none;
+                color: var(--text);
+                font-family: 'IBM Plex Mono', monospace;
+                font-size: 0.75rem;
+                width: 160px;
+                outline: none;
+            }
+
+            .server-input button {
+                padding: 7px 14px;
+                background: var(--accent);
+                border: none;
+                color: #0e0c0a;
+                font-family: 'Inter', system-ui, sans-serif;
+                font-weight: 600;
+                font-size: 0.75rem;
+                cursor: pointer;
+                transition: opacity 0.15s, transform 0.1s;
+            }
+
+                .server-input button:hover {
+                    opacity: 0.85;
+                }
+
+                .server-input button:active {
+                    transform: scale(0.96);
+                }
+
+        /* ── Page Tabs ── */
+        .page-tabs {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0;
+        }
+
+        .page-tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--muted);
+            font-family: 'Inter', system-ui, sans-serif;
+            font-weight: 600;
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+            top: 1px;
+        }
+
+            .page-tab:hover {
+                color: var(--text);
+            }
+
+            .page-tab.active {
+                color: var(--accent);
+                border-bottom-color: var(--accent);
+            }
+
+            .page-tab .tab-badge {
+                display: inline-block;
+                margin-left: 8px;
+                padding: 1px 7px;
+                border-radius: 8px;
+                font-size: 0.58rem;
+                font-family: 'IBM Plex Mono', monospace;
+                background: var(--surface2);
+                border: 1px solid var(--border);
+                color: var(--muted);
+                font-weight: 400;
+                vertical-align: middle;
+            }
+
+            .page-tab.active .tab-badge {
+                background: rgba(240,144,10,0.1);
+                border-color: rgba(240,144,10,0.3);
+                color: var(--accent);
+            }
+
+        /* ── Page views ── */
+        .page-view {
+            display: none;
+        }
+
+            .page-view.visible {
+                display: block;
+            }
+
+        /* ── Status strip ── */
+        .status-strip {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 18px;
+            padding: 0 2px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+            .status-strip .stat {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .status-strip .stat-val {
+                color: var(--text);
+                font-weight: 500;
+                transition: color 0.3s;
+            }
+
+                .status-strip .stat-val.accent {
+                    color: var(--accent);
+                }
+
+                .status-strip .stat-val.green {
+                    color: var(--green);
+                }
+
+            .status-strip .sep {
+                width: 1px;
+                height: 12px;
+                background: var(--border);
+            }
+
+        /* ── Animated number bump ── */
+        @keyframes numberBump {
+            0% {
+                transform: scale(1);
+            }
+
+            30% {
+                transform: scale(1.25);
+                color: var(--accent);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .stat-val.bump {
+            display: inline-block;
+            animation: numberBump 0.4s ease;
+        }
+
+        /* ── Toolbar ── */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0 10px;
+            transition: border-color 0.2s;
+        }
+
+            .search-box:focus-within {
+                border-color: var(--accent);
+            }
+
+            .search-box svg {
+                width: 14px;
+                height: 14px;
+                color: var(--muted);
+                flex-shrink: 0;
+            }
+
+            .search-box input {
+                padding: 7px 8px;
+                background: transparent;
+                border: none;
+                color: var(--text);
+                font-family: 'IBM Plex Mono', monospace;
+                font-size: 0.75rem;
+                width: 180px;
+                outline: none;
+            }
+
+                .search-box input::placeholder {
+                    color: var(--muted);
+                }
+
+        .filter-btn {
+            padding: 7px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--muted);
+            font-family: 'Inter', system-ui, sans-serif;
+            font-weight: 600;
+            font-size: 0.68rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+            .filter-btn:hover {
+                border-color: var(--accent);
+                color: var(--text);
+            }
+
+            .filter-btn.selected {
+                background: rgba(240,144,10,0.1);
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+
+        .info-toggle {
+            margin-left: auto;
+            padding: 7px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--muted);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.68rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+            .info-toggle:hover {
+                border-color: var(--accent);
+                color: var(--text);
+            }
+
+            .info-toggle.open {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+
+        /* ── Project Info Panel ── */
+        .project-info {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease, margin 0.35s ease;
+            margin-bottom: 0;
+        }
+
+            .project-info.visible {
+                max-height: 300px;
+                margin-bottom: 18px;
+            }
+
+        .project-info-inner {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .info-label {
+            font-size: 0.58rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .info-value {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--text);
+        }
+
+        /* ── Table ── */
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            font-size: 0.62rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 12px 20px;
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+            font-weight: 400;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.15s;
+            white-space: nowrap;
+        }
+
+            thead th:hover {
+                color: var(--text);
+            }
+
+            thead th .sort-arrow {
+                display: inline-block;
+                margin-left: 4px;
+                opacity: 0.3;
+                font-size: 0.55rem;
+                transition: opacity 0.15s;
+            }
+
+            thead th.sorted .sort-arrow {
+                opacity: 1;
+                color: var(--accent);
+            }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+            animation: fadeRow 0.3s ease;
+        }
+
+            tbody tr:last-child {
+                border-bottom: none;
+            }
+
+            tbody tr:hover {
+                background: var(--surface2);
+            }
+
+            tbody tr.crit-row {
+                background: rgba(224,92,92,0.04);
+            }
+
+                tbody tr.crit-row:hover {
+                    background: rgba(224,92,92,0.08);
+                }
+
+        @keyframes fadeRow {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        td {
+            padding: 16px 20px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.82rem;
+        }
+
+        .aircraft-id {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            letter-spacing: 0.1em;
+            font-family: 'Inter', system-ui, sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+            .badge.active {
+                background: rgba(76,175,125,0.12);
+                color: var(--green);
+                border: 1px solid rgba(76,175,125,0.3);
+            }
+
+            .badge.ended {
+                background: rgba(107,95,82,0.15);
+                color: var(--muted);
+                border: 1px solid var(--border);
+            }
+
+        .fuel-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fuel-pct {
+            font-size: 0.65rem;
+            color: var(--muted);
+            min-width: 32px;
+            text-align: right;
+        }
+
+        .fuel-bar-bg {
+            flex: 1;
+            max-width: 110px;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .fuel-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: var(--green);
+            transition: width 0.6s ease, background 0.4s;
+        }
+
+            .fuel-bar-fill.low {
+                background: var(--yellow);
+            }
+
+            .fuel-bar-fill.crit {
+                background: var(--red);
+                animation: pulse-bar 1.5s ease infinite;
+            }
+
+        @keyframes pulse-bar {
+            0%,100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        #empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--muted);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+        }
+
+            #empty .empty-icon {
+                font-size: 2rem;
+                margin-bottom: 12px;
+                opacity: 0.3;
+            }
+
+        /* ── Flight Log View ── */
+        .log-view-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .log-stats {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+            .log-stats .stat-val {
+                color: var(--text);
+                font-weight: 500;
+            }
+
+        .log-clear {
+            font-size: 0.65rem;
+            color: var(--muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 14px;
+            cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace;
+            transition: all 0.15s;
+        }
+
+            .log-clear:hover {
+                color: var(--text);
+                border-color: var(--accent);
+            }
+
+        .log-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .log-body {
+            height: calc(100vh - 300px);
+            min-height: 300px;
+            overflow-y: auto;
+            padding: 12px 0;
+            scroll-behavior: smooth;
+        }
+
+            .log-body::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .log-body::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .log-body::-webkit-scrollbar-thumb {
+                background: var(--border);
+                border-radius: 3px;
+            }
+
+        .log-entry {
+            padding: 5px 20px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.75rem;
+            display: flex;
+            gap: 16px;
+            animation: logSlide 0.25s ease;
+            transition: background 0.15s;
+        }
+
+            .log-entry:hover {
+                background: var(--surface2);
+            }
+
+        @keyframes logSlide {
+            from {
+                opacity: 0;
+                transform: translateX(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .log-time {
+            color: var(--muted);
+            flex-shrink: 0;
+            min-width: 78px;
+        }
+
+        .log-type {
+            flex-shrink: 0;
+            min-width: 70px;
+            font-size: 0.62rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            font-weight: 600;
+            font-family: 'Inter', system-ui, sans-serif;
+            padding-top: 1px;
+        }
+
+            .log-type.connect {
+                color: var(--green);
+            }
+
+            .log-type.disconnect {
+                color: var(--yellow);
+            }
+
+            .log-type.ended {
+                color: var(--muted);
+            }
+
+            .log-type.system {
+                color: var(--accent);
+            }
+
+        .log-msg {
+            color: var(--text);
+        }
+
+            .log-msg .log-id {
+                color: var(--accent);
+                font-weight: 500;
+            }
+
+            .log-msg .log-green {
+                color: var(--green);
+            }
+
+            .log-msg .log-yellow {
+                color: var(--yellow);
+            }
+
+            .log-msg .log-dim {
+                color: var(--muted);
+            }
+
+        .log-empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--muted);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8rem;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            body {
+                padding: 20px;
+            }
+
+            .header-right {
+                margin-left: 0;
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .status-strip {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .table-wrap {
+                overflow-x: auto;
+            }
+
+            table {
+                min-width: 700px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .search-box input {
+                width: 120px;
+            }
+
+            .status-strip .sep {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="20" cy="20" r="19" stroke="#f0900a" stroke-width="1.5" opacity="0.4" />
+                <circle cx="20" cy="20" r="13" stroke="#f0900a" stroke-width="1" opacity="0.25" />
+                <line x1="20" y1="1" x2="20" y2="39" stroke="#f0900a" stroke-width="0.75" opacity="0.2" />
+                <line x1="1" y1="20" x2="39" y2="20" stroke="#f0900a" stroke-width="0.75" opacity="0.2" />
+                <g style="transform-origin:20px 20px; animation:sweep 3s linear infinite">
+                    <path d="M20 8 L22.5 14 L27 16 L22.5 15.5 L21 19 L20 16 L19 19 L17.5 15.5 L13 16 L17.5 14 Z" fill="#f0900a" />
+                </g>
+                <circle cx="20" cy="20" r="2" fill="#f0900a" />
+                <style>
+                    @keyframes sweep {
+                        from {
+                            transform: rotate(0deg)
+                        }
+
+                        to {
+                            transform: rotate(360deg)
+                        }
+                    }
+                </style>
+            </svg>
+        </div>
+        <div class="titles">
+            <h1>Fleet Fuel Monitor</h1>
+            <p>CSCN73060 &mdash; Group 10 &mdash; Real-time Telemetry</p>
+        </div>
+        <div class="header-right">
+            <div id="connStatus">Not connected</div>
+            <div class="server-input">
+                <input type="text" id="serverAddr" value="localhost:27016" />
+                <button onclick="startPolling()">Connect</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Page Tabs -->
+    <div class="page-tabs">
+        <button class="page-tab active" onclick="switchPage('fleet')" id="tabFleet">
+            Fleet <span class="tab-badge" id="tabFleetCount">0</span>
+        </button>
+        <button class="page-tab" onclick="switchPage('log')" id="tabLog">
+            Flight Log <span class="tab-badge" id="tabLogCount">0</span>
+        </button>
+    </div>
+
+    <!-- ═══════════ FLEET PAGE ═══════════ -->
+    <div class="page-view visible" id="pageFleet">
+
+        <div class="status-strip" id="statusStrip">
+            <div class="stat"><span class="stat-val" id="totalAircraft">0</span> aircraft</div>
+            <div class="sep"></div>
+            <div class="stat"><span class="stat-val accent" id="activeFlights">0</span> active</div>
+            <div class="sep"></div>
+            <div class="stat"><span class="stat-val" id="completedFlights">0</span> completed</div>
+            <div class="sep"></div>
+            <div class="stat"><span class="stat-val green" id="liveClients">0</span> connections</div>
+            <div class="sep"></div>
+            <div class="stat"><span class="stat-val" id="totalPackets">0</span> packets rx</div>
+            <div class="sep"></div>
+            <div class="stat">fleet avg <span class="stat-val accent" id="fleetAvgRate">--</span> gal/s</div>
+            <div class="sep"></div>
+            <div class="stat">updated <span class="stat-val" id="lastUpdated">--</span></div>
+        </div>
+
+        <div class="toolbar">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                <input type="text" id="searchInput" placeholder="Filter aircraft..." oninput="applyFilters()" />
+            </div>
+            <button class="filter-btn selected" onclick="setFilter('all')" data-filter="all">All</button>
+            <button class="filter-btn" onclick="setFilter('active')" data-filter="active">Active</button>
+            <button class="filter-btn" onclick="setFilter('ended')" data-filter="ended">Ended</button>
+            <button class="info-toggle" id="infoToggle" onclick="toggleInfo()">Project Info</button>
+        </div>
+
+        <!-- Project Info Panel -->
+        <div class="project-info" id="projectInfo">
+            <div class="project-info-inner">
+                <div class="info-item">
+                    <span class="info-label">Course</span>
+                    <span class="info-value">CSCN73060 &mdash; Real-time Systems</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Project</span>
+                    <span class="info-value">Project 2 &mdash; Client-Server</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Group</span>
+                    <span class="info-value">Group 10</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Protocol</span>
+                    <span class="info-value">TCP &mdash; Winsock2</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Telemetry Port</span>
+                    <span class="info-value">27015 (configurable)</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Dashboard Port</span>
+                    <span class="info-value">27016 (telemetry + 1)</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Packet Format</span>
+                    <span class="info-value">aircraftID,timestamp,fuel</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Architecture</span>
+                    <span class="info-value">Multi-threaded &mdash; 1 thread per client</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th onclick="sortBy('id')">Aircraft ID <span class="sort-arrow">&#9650;</span></th>
+                        <th onclick="sortBy('status')">Status <span class="sort-arrow">&#9650;</span></th>
+                        <th onclick="sortBy('currentFuel')">Current Fuel (gal) <span class="sort-arrow">&#9650;</span></th>
+                        <th onclick="sortBy('initialFuel')">Initial Fuel (gal) <span class="sort-arrow">&#9650;</span></th>
+                        <th onclick="sortBy('elapsed')">Elapsed (s) <span class="sort-arrow">&#9650;</span></th>
+                        <th onclick="sortBy('fuelRate')">Avg Consumption (gal/s) <span class="sort-arrow">&#9650;</span></th>
+                    </tr>
+                </thead>
+                <tbody id="fleetBody">
+                    <tr><td colspan="6"><div id="empty"><div class="empty-icon">&#9992;</div>No aircraft connected &mdash; start the server and a client</div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ═══════════ FLIGHT LOG PAGE ═══════════ -->
+    <div class="page-view" id="pageLog">
+
+        <div class="log-view-header">
+            <div class="log-stats">
+                <span><span class="stat-val" id="logEventCount">0</span> events</span>
+                <span><span class="stat-val" id="logConnects">0</span> connects</span>
+                <span><span class="stat-val" id="logEnded">0</span> flights ended</span>
+            </div>
+            <button class="log-clear" onclick="clearLog()">Clear Log</button>
+        </div>
+
+        <div class="log-panel">
+            <div class="log-body" id="logBody">
+                <div class="log-empty" id="logEmpty">No events yet &mdash; connect to a server to start logging</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pollingInterval = null;
+        let currentFleet = [];
+        let previousFleetIDs = new Set();
+        let currentSort = { key: 'status', asc: true };
+        let currentFilter = 'all';
+        let logEntries = 0;
+        let logConnectCount = 0;
+        let logEndedCount = 0;
+        let newRowIDs = new Set();
+        let currentPage = 'fleet';
+
+        // ── Page switching ──
+        function switchPage(page) {
+            currentPage = page;
+            document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.page-view').forEach(v => v.classList.remove('visible'));
+            document.getElementById('tab' + page.charAt(0).toUpperCase() + page.slice(1)).classList.add('active');
+            document.getElementById('page' + page.charAt(0).toUpperCase() + page.slice(1)).classList.add('visible');
+        }
+
+        function startPolling() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            addLog('Dashboard connecting to server...', 'system');
+            fetchData();
+            pollingInterval = setInterval(fetchData, 2000);
+        }
+
+        function fetchData() {
+            const addr = document.getElementById('serverAddr').value.trim();
+            fetch('http://' + addr + '/')
+                .then(r => r.json())
+                .then(data => {
+                    const el = document.getElementById('connStatus');
+                    el.textContent = 'Live \u2014 ' + data.fleet.length + ' aircraft tracked';
+                    el.className = 'ok';
+
+                    // Detect new aircraft
+                    const newIDs = new Set(data.fleet.map(a => a.id));
+                    newRowIDs = new Set();
+
+                    data.fleet.forEach(a => {
+                        if (!previousFleetIDs.has(a.id)) {
+                            addLog('<span class="log-id">' + a.id + '</span> connected &mdash; initial fuel: ' + a.initialFuel.toFixed(1) + ' gal', 'connect');
+                            newRowIDs.add(a.id);
+                            logConnectCount++;
+                        }
+                    });
+
+                    // Detect newly ended flights
+                    data.fleet.forEach(a => {
+                        if (a.status === 'ended') {
+                            const prev = currentFleet.find(p => p.id === a.id);
+                            if (prev && prev.status === 'active') {
+                                addLog('<span class="log-id">' + a.id + '</span> flight ended &mdash; avg: ' + a.fuelRate.toFixed(4) + ' gal/s, elapsed: ' + a.elapsed.toFixed(0) + 's', 'ended');
+                                logEndedCount++;
+                            }
+                        }
+                    });
+
+                    previousFleetIDs = newIDs;
+
+                    // Update live counters
+                    animateStat('liveClients', data.clients);
+                    animateStat('totalPackets', data.packets);
+
+                    // Update tab badges
+                    document.getElementById('tabFleetCount').textContent = data.fleet.length;
+                    document.getElementById('tabLogCount').textContent = logEntries;
+
+                    // Update log stats
+                    document.getElementById('logEventCount').textContent = logEntries;
+                    document.getElementById('logConnects').textContent = logConnectCount;
+                    document.getElementById('logEnded').textContent = logEndedCount;
+
+                    currentFleet = data.fleet;
+                    renderFleet();
+                })
+                .catch(() => {
+                    const el = document.getElementById('connStatus');
+                    el.textContent = 'Cannot reach server';
+                    el.className = 'err';
+                });
+        }
+
+        // ── Animate stat numbers ──
+        function animateStat(id, newVal) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const oldVal = parseInt(el.textContent) || 0;
+            if (newVal !== oldVal) {
+                el.textContent = newVal;
+                el.classList.remove('bump');
+                void el.offsetWidth;
+                el.classList.add('bump');
+            }
+        }
+
+        // ── Flight Log ──
+        function addLog(msg, type) {
+            const body = document.getElementById('logBody');
+            const emptyEl = document.getElementById('logEmpty');
+            if (emptyEl) emptyEl.remove();
+
+            const now = new Date();
+            const time = now.toLocaleTimeString();
+
+            const typeLabels = {
+                connect: 'connect',
+                ended: 'ended',
+                system: 'system'
+            };
+
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML =
+                '<span class="log-time">' + time + '</span>' +
+                '<span class="log-type ' + (type || 'system') + '">' + (typeLabels[type] || 'info') + '</span>' +
+                '<span class="log-msg">' + msg + '</span>';
+            body.appendChild(entry);
+
+            logEntries++;
+            document.getElementById('tabLogCount').textContent = logEntries;
+            document.getElementById('logEventCount').textContent = logEntries;
+
+            // Auto-scroll
+            body.scrollTop = body.scrollHeight;
+
+            // Cap at 500 entries
+            while (body.children.length > 500) {
+                body.removeChild(body.firstChild);
+            }
+        }
+
+        function clearLog() {
+            const body = document.getElementById('logBody');
+            body.innerHTML = '<div class="log-empty" id="logEmpty">Log cleared</div>';
+            logEntries = 0;
+            logConnectCount = 0;
+            logEndedCount = 0;
+            document.getElementById('tabLogCount').textContent = '0';
+            document.getElementById('logEventCount').textContent = '0';
+            document.getElementById('logConnects').textContent = '0';
+            document.getElementById('logEnded').textContent = '0';
+        }
+
+        // ── Project Info Toggle ──
+        function toggleInfo() {
+            const panel = document.getElementById('projectInfo');
+            const btn = document.getElementById('infoToggle');
+            panel.classList.toggle('visible');
+            btn.classList.toggle('open');
+        }
+
+        // ── Sorting ──
+        function sortBy(key) {
+            if (currentSort.key === key) {
+                currentSort.asc = !currentSort.asc;
+            } else {
+                currentSort = { key, asc: true };
+            }
+            document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
+            const headers = ['id', 'status', 'currentFuel', 'initialFuel', 'elapsed', 'fuelRate'];
+            const idx = headers.indexOf(key);
+            const ths = document.querySelectorAll('thead th');
+            if (ths[idx]) {
+                ths[idx].classList.add('sorted');
+                ths[idx].querySelector('.sort-arrow').textContent = currentSort.asc ? '\u25B2' : '\u25BC';
+            }
+            renderFleet();
+        }
+
+        // ── Filtering ──
+        function setFilter(f) {
+            currentFilter = f;
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.classList.toggle('selected', b.dataset.filter === f);
+            });
+            renderFleet();
+        }
+
+        function applyFilters() { renderFleet(); }
+
+        // ── Render ──
+        function renderFleet() {
+            const fleet = currentFleet;
+            const activeCount = fleet.filter(a => a.status === 'active').length;
+            const endedCount = fleet.filter(a => a.status === 'ended').length;
+
+            animateStat('totalAircraft', fleet.length);
+            animateStat('activeFlights', activeCount);
+            animateStat('completedFlights', endedCount);
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+
+            // Fleet average consumption rate
+            const activeAircraft = fleet.filter(a => a.status === 'active' && a.fuelRate > 0);
+            if (activeAircraft.length > 0) {
+                const avgRate = activeAircraft.reduce((sum, a) => sum + a.fuelRate, 0) / activeAircraft.length;
+                document.getElementById('fleetAvgRate').textContent = avgRate.toFixed(4);
+            } else {
+                document.getElementById('fleetAvgRate').textContent = '--';
+            }
+
+            const tbody = document.getElementById('fleetBody');
+            if (fleet.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6"><div id="empty"><div class="empty-icon">&#9992;</div>No aircraft connected &mdash; start the server and a client</div></td></tr>';
+                return;
+            }
+
+            // Filter
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            let filtered = fleet.filter(a => {
+                if (currentFilter !== 'all' && a.status !== currentFilter) return false;
+                if (search && !a.id.toLowerCase().includes(search)) return false;
+                return true;
+            });
+
+            
+            filtered.sort((a, b) => {
+                if (a.status !== b.status) {
+                    return a.status === 'active' ? -1 : 1;
+                }
+                const aNew = newRowIDs.has(a.id) ? 1 : 0;
+                const bNew = newRowIDs.has(b.id) ? 1 : 0;
+                if (aNew !== bNew) return bNew - aNew;
+
+                let va = a[currentSort.key], vb = b[currentSort.key];
+                if (typeof va === 'string') {
+                    const cmp = va.localeCompare(vb);
+                    return currentSort.asc ? cmp : -cmp;
+                }
+                return currentSort.asc ? va - vb : vb - va;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6"><div id="empty">No aircraft match the current filter</div></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(ac => {
+                const pct = ac.initialFuel > 0 ? (ac.currentFuel / ac.initialFuel) * 100 : 100;
+                const barClass = pct > 40 ? '' : pct > 20 ? 'low' : 'crit';
+                const rowClass = pct <= 20 && ac.status === 'active' ? ' crit-row' : '';
+                return `
+                <tr class="${rowClass}">
+                  <td class="aircraft-id">${ac.id}</td>
+                  <td><span class="badge ${ac.status}">${ac.status}</span></td>
+                  <td>
+                    <div class="fuel-wrap">
+                      <span>${ac.currentFuel.toFixed(1)}</span>
+                      <div class="fuel-bar-bg"><div class="fuel-bar-fill ${barClass}" style="width:${pct.toFixed(1)}%"></div></div>
+                      <span class="fuel-pct">${pct.toFixed(0)}%</span>
+                    </div>
+                  </td>
+                  <td>${ac.initialFuel.toFixed(1)}</td>
+                  <td>${ac.elapsed.toFixed(1)}</td>
+                  <td>${ac.fuelRate.toFixed(4)}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // Enter key to connect
+        document.getElementById('serverAddr').addEventListener('keydown', e => {
+            if (e.key === 'Enter') startPolling();
+        });
+
+        startPolling();
+    </script>
+</body>
+</html>
